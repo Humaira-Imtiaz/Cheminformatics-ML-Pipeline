@@ -1,107 +1,81 @@
-# Automated Cheminformatics & Machine Learning Research Pipeline 🧪💻
+# Automated Cheminformatics & Machine Learning Research Pipeline
 
-An experimental, multi-phase workflow for cheminformatics, molecular-property modelling, and organic photovoltaic (OPV) material exploration. The repository brings together RDKit-based molecular features, conventional machine learning, explainability examples, a Streamlit interface, and a graph-neural-network architecture template.
+An experimental workflow for cheminformatics, machine learning, and organic photovoltaic (OPV) materials research. The repository includes molecular descriptors, ML workflow templates, explainability examples, and a Streamlit interface for preparing periodic solid-state DFT calculations.
 
-> **Important:** This repository contains the workflow and model code, but it does not include a validated experimental/DFT-labelled training dataset. Meaningful HOMO, LUMO, and band-gap models require your own labelled data. The web app currently validates SMILES, draws structures, and displays molecular descriptors; it does not yet provide trained-model property predictions.
+## Current Streamlit capability: periodic polymer / solid-state band gap
 
-## 🚀 Repository structure
+The main application is designed around a **3D periodic polymer crystal structure**, not an isolated SMILES molecule.
 
-### Phase 1 — Cheminformatics and machine learning
+1. Upload a polymer crystal structure in CIF format.
+2. Upload the element-matched Quantum ESPRESSO UPF pseudopotential files.
+3. Select the plane-wave cutoffs and 3D k-point mesh.
+4. Generate a downloadable package containing the periodic SCF input and pseudopotentials.
+5. Run the calculation using Quantum ESPRESSO `pw.x` on a workstation or HPC system.
+6. Upload the completed `pw.x` output to extract the valence-band maximum (VBM), conduction-band minimum (CBM), and sampled-k-point fundamental gap:
 
-- **`cheminformatics_ml_pipeline.py`** — Validates and canonicalizes SMILES, calculates RDKit molecular descriptors and Morgan fingerprints, trains Random Forest and XGBoost regressors for available HOMO/LUMO/band-gap targets, evaluates held-out predictions using R², RMSE, and MAE, and performs model-based virtual screening.
-- **`generate_structures.py`** — Generates 2D molecular structure images from SMILES input.
+`E_g = E_{CBM} - E_{VBM}`
 
-The core pipeline expects a `training_data.csv` file in the repository directory with these columns:
+The app prepares the input and parses the output; **it does not run Quantum ESPRESSO on Streamlit Community Cloud**. A valid periodic CIF and suitable pseudopotentials are required. The CIF should represent the intended 3D polymer crystal and should be structurally relaxed before the final SCF calculation. For a geometry/cell relaxation, prepare and run a suitable Quantum ESPRESSO `vc-relax` job first, then use the relaxed crystal structure for the final SCF calculation.
+
+The extracted gap is a periodic DFT result for the supplied structure and chosen functional, pseudopotentials, cutoffs, and k-point sampling. It is not an optical excitation gap. Converge the computational settings and validate against appropriate experimental or higher-level reference data before scientific interpretation. A coarse k-point mesh is only a starting point.
+
+### Files
+
+- `phase3_streamlit_webapp.py` — CIF/UPF upload, periodic DFT input preparation, and SCF output analysis.
+- `solid_state_bandgap.py` — CIF validation, Quantum ESPRESSO SCF input generation, and VBM/CBM gap extraction.
+- `quantum_calculations.py` — legacy isolated-molecule GFN2-xTB HOMO–LUMO calculation; this is not used as the solid-state band gap.
+
+## Machine-learning workflow
+
+The core pipeline expects a `training_data.csv` file with genuine, consistently defined labels:
 
 ```csv
 SMILES,HOMO,LUMO,Bandgap
 ```
 
-Each target column must contain genuine, consistently defined values. Do not use placeholder or randomly generated labels for scientific model evaluation. The pipeline skips rows with invalid SMILES and handles missing target values separately for each property.
+The model targets must be defined consistently. Do not use placeholder or randomly generated labels for scientific model evaluation. The repository does not currently include a validated experimental/periodic-DFT-labelled polymer training dataset or a validated trained model artifact for solid-state band-gap prediction. The periodic DFT workflow currently calculates a reference result for a supplied crystal structure; it does not claim an ML prediction.
 
-### Phase 2 — Explainable AI (XAI)
+### Repository components
 
-- **`phase2_shap_explainability.py.txt`** — SHAP demonstration/script file. It must be renamed to `phase2_shap_explainability.py` before running it with Python. Treat its current output as a demonstration unless it is connected to the trained model and real dataset; it should not be interpreted as scientific evidence about feature importance in a validated OPV model.
+- `cheminformatics_ml_pipeline.py` — molecular descriptors, conventional ML regressors, evaluation, and virtual-screening workflow.
+- `generate_structures.py` — 2D molecular structure generation.
+- `phase2_shap_explainability.py.txt` — SHAP demonstration; rename to `.py` and connect to a validated model and real data before interpreting its output scientifically.
+- `phase3_gnn_pytorch.py` — graph-neural-network architecture template; a complete data conversion, training, validation, and evaluation workflow is still required.
 
-### Phase 3 — Interactive application and graph learning
-
-- **`phase3_streamlit_webapp.py`** — Streamlit interface for SMILES input, molecular validation, 2D structure visualization, and basic molecular descriptors (molecular weight, LogP, and TPSA). Trained-model property prediction is not implemented yet.
-- **`phase3_gnn_pytorch.py`** — PyTorch Geometric GCN architecture template. It defines a graph-based model concept (atoms as nodes and bonds as edges); a complete data conversion, training, validation, and evaluation workflow is still required before it can be used for predictions.
-
-## 🛠️ Installation
-
-Clone the repository:
+## Installation
 
 ```bash
 git clone https://github.com/Humaira-Imtiaz/Cheminformatics-ML-Pipeline.git
 cd Cheminformatics-ML-Pipeline
+python -m venv venv
 ```
 
-Create and activate a virtual environment:
+Activate the environment and install Python dependencies:
 
 **Windows**
 ```bash
-python -m venv venv
 venv\\Scripts\\activate
+pip install -r requirements.txt
 ```
 
 **Linux / macOS**
 ```bash
-python -m venv venv
 source venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
 pip install -r requirements.txt
 ```
 
-If PyTorch Geometric installation fails, install the PyTorch/PyG packages using the official instructions matching your installed Python, PyTorch, and CUDA versions.
+Quantum ESPRESSO is a separate system-level application and must be installed on the computer or HPC cluster used to run the generated input. The Python requirements file does not install the `pw.x` executable or supply licensed/third-party pseudopotential libraries.
 
-## 🖥️ Usage
-
-Run the core machine-learning pipeline (after adding `training_data.csv`):
-
-```bash
-python cheminformatics_ml_pipeline.py
-```
-
-Generate 2D molecular structures:
-
-```bash
-python generate_structures.py
-```
-
-Launch the Streamlit interface:
+## Run the Streamlit app
 
 ```bash
 streamlit run phase3_streamlit_webapp.py
 ```
 
-The SHAP file currently has a `.py.txt` extension. After renaming it to `phase2_shap_explainability.py`, inspect its inputs and connect it to the actual trained model before treating its plots as model explanations.
+## Scientific limitations
 
-## 📊 Outputs
-
-Depending on the input data and which scripts are run, outputs may include:
-
-- Model evaluation metrics (R², RMSE, and MAE) for trained targets.
-- Actual-versus-predicted and residual plots, plus feature-importance visualizations from the core pipeline.
-- 2D molecular structure images.
-- SHAP demonstration plots from the explainability script, subject to the limitations above.
-- An interactive Streamlit view of molecular structures and descriptors.
-
-## 🔬 Scope
-
-The project is intended as a developing research workflow for computational chemistry and materials-science exploration. Results should be validated against suitable experimental or quantum-chemical reference data before being used to draw scientific conclusions or guide material selection.
-
-
-## Quantum-chemical HOMO-LUMO calculation
-
-The Streamlit interface now includes an optional GFN2-xTB workflow. It generates a 3D conformer from the submitted SMILES, performs an MMFF/UFF starting-geometry relaxation, optimises the geometry with GFN2-xTB, and obtains orbital eigenvalues from a GFN2-xTB single-point calculation. The reported molecular orbital gap is calculated as:
-
-`E_gap = E_LUMO - E_HOMO`
-
-This is a semi-empirical quantum-chemical molecular orbital gap for an isolated molecule. It is **not** a DFT result, optical excitation energy, or periodic/solid-state band gap. Results should be treated as method-dependent estimates and validated against higher-level calculations or experimental data before scientific use. The public demo limits calculations to molecules with at most 80 heavy atoms.
-
-The deployment is configured for Python 3.11 because the published xTB 22.1 wheel is built for CPython 3.11 on Linux x86-64. If the hosted app has not rebuilt yet, wait for dependency installation to finish before testing.
+- SMILES describes molecular connectivity; it does not uniquely define a polymer's 3D crystal packing.
+- A bulk polymer band gap requires a periodic crystal model (or another explicitly defined periodic solid-state model).
+- Results depend on crystal structure, exchange-correlation functional, pseudopotentials, plane-wave cutoffs, k-point sampling, and convergence.
+- The current parser extracts the occupied/unoccupied band-edge values printed by Quantum ESPRESSO's SCF output. It does not independently construct a full band-structure plot or calculate an optical gap.
+- The repository does not yet provide a validated ML model for predicting periodic solid-state polymer band gaps.
