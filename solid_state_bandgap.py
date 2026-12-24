@@ -77,10 +77,7 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
             " cell_dofree = 'all',",
             "/",
         ])
-    lines.extend([
-        "",
-        "ATOMIC_SPECIES",
-    ]
+    lines.extend(["", "ATOMIC_SPECIES"])
     for symbol in symbols:
         mass = float(atomic_masses[atomic_numbers[symbol]])
         lines.append(f"{symbol} {mass:.6f} {Path(pseudopotentials[symbol]).name}")
