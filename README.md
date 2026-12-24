@@ -8,14 +8,14 @@ The main application is designed around a **3D periodic polymer crystal structur
 
 1. Upload a polymer crystal structure in CIF format.
 2. Upload the element-matched Quantum ESPRESSO UPF pseudopotential files.
-3. Select the plane-wave cutoffs and 3D k-point mesh.
-4. Generate a downloadable package containing the periodic SCF input and pseudopotentials.
-5. Run the calculation using Quantum ESPRESSO `pw.x` on a workstation or HPC system.
-6. Upload the completed `pw.x` output to extract the valence-band maximum (VBM), conduction-band minimum (CBM), and sampled-k-point fundamental gap:
+3. Select either a `vc-relax` geometry/cell relaxation or an SCF band-edge calculation, plus the plane-wave cutoffs and 3D k-point mesh.
+4. Generate a downloadable package containing the periodic input and pseudopotentials.
+5. Run the job using Quantum ESPRESSO `pw.x` on a workstation or HPC system. After `vc-relax`, upload its output to export the relaxed CIF, re-upload that CIF, and generate the final SCF input.
+6. Upload the completed SCF `pw.x` output to extract the valence-band maximum (VBM), conduction-band minimum (CBM), and sampled-k-point fundamental gap:
 
 `E_g = E_{CBM} - E_{VBM}`
 
-The app prepares the input and parses the output; **it does not run Quantum ESPRESSO on Streamlit Community Cloud**. A valid periodic CIF and suitable pseudopotentials are required. The CIF should represent the intended 3D polymer crystal and should be structurally relaxed before the final SCF calculation. For a geometry/cell relaxation, prepare and run a suitable Quantum ESPRESSO `vc-relax` job first, then use the relaxed crystal structure for the final SCF calculation.
+The app prepares inputs, exports the relaxed CIF after a `vc-relax` job, and parses the SCF output; **it does not run Quantum ESPRESSO on Streamlit Community Cloud**. A valid periodic CIF and suitable pseudopotentials are required. The CIF should represent the intended 3D polymer crystal. Use the app's `vc-relax` stage first when geometry/cell relaxation is needed, then generate and run the final SCF calculation from the relaxed CIF.
 
 The extracted gap is a periodic DFT result for the supplied structure and chosen functional, pseudopotentials, cutoffs, and k-point sampling. It is not an optical excitation gap. Converge the computational settings and validate against appropriate experimental or higher-level reference data before scientific interpretation. A coarse k-point mesh is only a starting point.
 
