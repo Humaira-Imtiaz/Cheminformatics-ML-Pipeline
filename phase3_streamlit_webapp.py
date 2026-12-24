@@ -205,10 +205,10 @@ if qe_output is not None and st.button("Extract periodic DFT band gap"):
         st.exception(exc)
 
 st.divider()
-with st.expander("Optional: isolated-molecule descriptors and GFN2-xTB HOMO–LUMO gap"):
+with st.expander("Optional: molecular SMILES descriptors"):
     st.caption(
-        "This is a separate molecular calculation. It is not the polymer/solid-state "
-        "band gap reported by the periodic DFT workflow above."
+        "This section calculates molecular descriptors only. It does not calculate "
+        "a polymer or solid-state band gap."
     )
     user_smiles = st.text_input("Enter molecular SMILES:", "c1ccsc1")
     if st.button("Analyze isolated molecule"):
@@ -227,4 +227,4 @@ with st.expander("Optional: isolated-molecule descriptors and GFN2-xTB HOMO–LU
                 "Rotatable bonds": Descriptors.NumRotatableBonds(mol),
             }
             st.table(pd.DataFrame(features.items(), columns=["Descriptor", "Value"]))
-            st.caption("The molecular xTB calculator remains separate and is not used as a solid-state band-gap estimator.")
+            st.caption("These descriptors describe the isolated molecular graph; they are not bulk-material electronic properties.")
