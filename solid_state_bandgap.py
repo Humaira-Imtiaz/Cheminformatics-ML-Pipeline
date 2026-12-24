@@ -10,7 +10,7 @@ import re
 from io import BytesIO
 from pathlib import Path
 
-from ase.data import atomic_masses
+from ase.data import atomic_masses, atomic_numbers
 from ase.io import read
 
 
@@ -66,7 +66,7 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
         "ATOMIC_SPECIES",
     ]
     for symbol in symbols:
-        mass = float(atomic_masses[__import__("ase").data.atomic_numbers[symbol]])
+        mass = float(atomic_masses[atomic_numbers[symbol]])
         lines.append(f"{symbol} {mass:.6f} {Path(pseudopotentials[symbol]).name}")
     lines.extend(["", "CELL_PARAMETERS angstrom"])
     for vector in atoms.cell.array:
