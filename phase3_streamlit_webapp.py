@@ -13,7 +13,6 @@ st.write(
 )
 
 user_smiles = st.text_input("Enter SMILES string:", "c1ccsc1")
-charge = st.number_input("Molecular charge", min_value=-3, max_value=3, value=0, step=1)
 
 if st.button("Analyze Molecule"):
     mol = Chem.MolFromSmiles(user_smiles.strip())
@@ -49,7 +48,7 @@ if st.button("Analyze Molecule"):
             )
             try:
                 with st.spinner("Generating 3D geometry and running GFN2-xTB..."):
-                    result = calculate_gfn2xtb_gap(user_smiles.strip(), charge=int(charge))
+                    result = calculate_gfn2xtb_gap(user_smiles.strip())
 
                 c1, c2, c3 = st.columns(3)
                 c1.metric("HOMO", f"{result['homo_ev']:.4f} eV")
