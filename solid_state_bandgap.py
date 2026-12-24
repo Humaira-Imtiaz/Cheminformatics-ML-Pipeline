@@ -11,7 +11,7 @@ from io import BytesIO
 from pathlib import Path
 
 from ase.data import atomic_masses, atomic_numbers
-from ase.io import read
+from ase.io import read, write
 
 
 def read_periodic_cif(cif_bytes: bytes):
@@ -29,8 +29,11 @@ def read_periodic_cif(cif_bytes: bytes):
 
 def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
                        ecutwfc: float = 60.0, ecutrho: float = 480.0,
-                       kpoints: tuple[int, int, int] = (2, 2, 2)) -> str:
-    """Create a Quantum ESPRESSO pw.x SCF input for a periodic CIF."""
+                       kpoints: tuple[int, int, int] = (2, 2, 2),
+                       calculation: str = "scf") -> str:
+    """Create a Quantum ESPRESSO SCF or VC-relax input for a periodic CIF."""
+    if calculation not in {"scf", "vc-relax"}:
+        raise ValueError("Calculation must be 'scf' or 'vc-relax'.")
     if not all(isinstance(k, int) and k >= 1 for k in kpoints):
         raise ValueError("All three k-point grid values must be positive integers.")
     if ecutwfc <= 0 or ecutrho <= 0:
@@ -42,7 +45,7 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
 
     lines = [
         "&CONTROL",
-        " calculation = 'scf',",
+        f" calculation = '{calculation}',",
         " prefix = 'polymer_solid',",
         " pseudo_dir = './pseudo/',",
         " outdir = './tmp/',",
@@ -75,6 +78,18 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
     scaled = atoms.get_scaled_positions(wrap=True)
     for symbol, xyz in zip(atoms.get_chemical_symbols(), scaled):
         lines.append(symbol + " " + " ".join(f"{float(value):.10f}" for value in xyz))
+    if calculation == "vc-relax":
+        lines.extend([
+            "",
+            "&IONS",
+            " ion_dynamics = 'bfgs',",
+            "/",
+            "&CELL",
+            " cell_dynamics = 'bfgs',",
+            " press = 0.0,",
+            " cell_dofree = 'all',",
+            "/",
+        ])
     lines.extend([
         "",
         "K_POINTS automatic",
@@ -82,6 +97,20 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
         "",
     ])
     return "\n".join(lines)
+
+
+
+def export_relaxed_cif(qe_output_bytes: bytes) -> bytes:
+    """Convert the final structure in a Quantum ESPRESSO vc-relax output to CIF."""
+    if not qe_output_bytes:
+        raise ValueError("The Quantum ESPRESSO output file is empty.")
+    atoms = read(BytesIO(qe_output_bytes), format="espresso-out", index=-1)
+    if len(atoms) == 0 or atoms.cell.rank < 3 or atoms.get_volume() <= 1.0e-6:
+        raise ValueError("No valid relaxed 3D periodic structure was found in this output.")
+    atoms.set_pbc((True, True, True))
+    buffer = BytesIO()
+    write(buffer, atoms, format="cif")
+    return buffer.getvalue()
 
 
 def extract_qe_solid_state_gap(output_text: str) -> dict:
