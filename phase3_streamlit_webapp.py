@@ -128,13 +128,9 @@ if atoms is not None:
                         "For SCF, use a previously relaxed crystal structure. "
                         "Check pseudopotential suitability, cutoffs, and k-point convergence.\n",
                     )
-                st.download_button(
-                    "Download QE input + pseudopotentials (.zip)",
-                    data=package.getvalue(),
-                    file_name="polymer_solid_qe_package.zip",
-                    mime="application/zip",
-                )
-                st.code(qe_input, language="text")
+                st.session_state["qe_package_bytes"] = package.getvalue()
+                st.session_state["qe_input_preview"] = qe_input
+                st.session_state["qe_package_name"] = "polymer_solid_qe_package.zip"
                 st.warning(
                     "This hosted app prepares the periodic DFT job; it does not "
                     "execute Quantum ESPRESSO on the Streamlit server. Run the "
@@ -146,6 +142,15 @@ if atoms is not None:
             except Exception as exc:
                 st.error("Could not generate the periodic DFT input.")
                 st.exception(exc)
+
+    if "qe_package_bytes" in st.session_state:
+        st.download_button(
+            "Download QE input + pseudopotentials (.zip)",
+            data=st.session_state["qe_package_bytes"],
+            file_name=st.session_state.get("qe_package_name", "polymer_solid_qe_package.zip"),
+            mime="application/zip",
+        )
+        st.code(st.session_state["qe_input_preview"], language="text")
 
 
 st.divider()
@@ -162,16 +167,17 @@ relax_output = st.file_uploader(
 )
 if relax_output is not None and st.button("Export relaxed crystal as CIF"):
     try:
-        relaxed_cif = export_relaxed_cif(relax_output.getvalue())
-        st.download_button(
-            "Download relaxed polymer crystal (.cif)",
-            data=relaxed_cif,
-            file_name="polymer_solid_relaxed.cif",
-            mime="chemical/x-cif",
-        )
+        st.session_state["relaxed_cif_bytes"] = export_relaxed_cif(relax_output.getvalue())
     except Exception as exc:
         st.error("Could not extract a final relaxed structure from this Quantum ESPRESSO output.")
         st.exception(exc)
+if "relaxed_cif_bytes" in st.session_state:
+    st.download_button(
+        "Download relaxed polymer crystal (.cif)",
+        data=st.session_state["relaxed_cif_bytes"],
+        file_name="polymer_solid_relaxed.cif",
+        mime="chemical/x-cif",
+    )
 
 st.divider()
 st.header("4. Extract the solid-state band gap from Quantum ESPRESSO")
