@@ -7,10 +7,10 @@ import streamlit as st
 from rdkit import Chem
 from rdkit.Chem import Descriptors, Draw
 
-from ase.data import atomic_numbers
 from solid_state_bandgap import (
     build_qe_scf_input,
     extract_qe_solid_state_gap,
+    export_relaxed_cif,
     read_periodic_cif,
 )
 
@@ -78,6 +78,13 @@ if atoms is not None:
                 key=f"pseudo_{element}",
             )
 
+    calculation_stage = st.radio(
+        "Calculation stage",
+        ["SCF band-edge calculation (structure already relaxed)", "VC-relax (relax unit cell first)"],
+        horizontal=True,
+    )
+    calculation = "vc-relax" if calculation_stage.startswith("VC-relax") else "scf"
+
     c1, c2, c3 = st.columns(3)
     ecutwfc = c1.number_input("Wavefunction cutoff (Ry)", min_value=20.0, max_value=200.0, value=60.0, step=5.0)
     ecutrho = c2.number_input("Charge-density cutoff (Ry)", min_value=80.0, max_value=1600.0, value=480.0, step=20.0)
@@ -86,7 +93,7 @@ if atoms is not None:
     ky = c4.number_input("k-points along b", min_value=1, max_value=12, value=2, step=1)
     kz = c5.number_input("k-points along c", min_value=1, max_value=12, value=2, step=1)
 
-    if st.button("Generate Quantum ESPRESSO SCF package", type="primary"):
+    if st.button("Generate Quantum ESPRESSO input package", type="primary"):
         if len(selected_pseudos) != len(elements):
             st.error("A UPF pseudopotential must be selected for every element.")
         else:
@@ -101,10 +108,12 @@ if atoms is not None:
                     ecutwfc=float(ecutwfc),
                     ecutrho=float(ecutrho),
                     kpoints=(int(kx), int(ky), int(kz)),
+                    calculation=calculation,
                 )
+                stage_file = "polymer_solid.vc-relax.in" if calculation == "vc-relax" else "polymer_solid.scf.in"
                 package = io.BytesIO()
                 with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as archive:
-                    archive.writestr("polymer_solid.scf.in", qe_input)
+                    archive.writestr(stage_file, qe_input)
                     for element, selected_name in selected_pseudos.items():
                         archive.writestr(
                             "pseudo/" + upf_by_name[selected_name].name,
@@ -113,10 +122,11 @@ if atoms is not None:
                     archive.writestr(
                         "README.txt",
                         "Run with Quantum ESPRESSO installed: "
-                        "pw.x -in polymer_solid.scf.in > polymer_solid.scf.out\n"
-                        "The input uses a fixed-occupation insulating SCF setup. "
-                        "Check pseudopotential suitability, cutoffs, k-point convergence, "
-                        "and structural relaxation before interpreting the gap.\n",
+                        f"pw.x -in {stage_file} > {stage_file}.out\n"
+                        "For vc-relax, upload the resulting output to the app's relaxed-CIF "
+                        "exporter, then re-upload that relaxed CIF and generate an SCF input. "
+                        "For SCF, use a previously relaxed crystal structure. "
+                        "Check pseudopotential suitability, cutoffs, and k-point convergence.\n",
                     )
                 st.download_button(
                     "Download QE input + pseudopotentials (.zip)",
@@ -128,14 +138,43 @@ if atoms is not None:
                 st.warning(
                     "This hosted app prepares the periodic DFT job; it does not "
                     "execute Quantum ESPRESSO on the Streamlit server. Run the "
-                    "downloaded package on a machine/HPC system with pw.x installed."
+                    "downloaded package on a machine/HPC system with pw.x installed. "
+                    + ("After vc-relax, export and re-upload the relaxed CIF before the final SCF step."
+                       if calculation == "vc-relax" else
+                       "Use this SCF stage only with a suitably relaxed 3D crystal structure.")
                 )
             except Exception as exc:
                 st.error("Could not generate the periodic DFT input.")
                 st.exception(exc)
 
+
 st.divider()
-st.header("3. Extract the solid-state band gap from Quantum ESPRESSO")
+st.header("3. Export the relaxed structure after a VC-relax job")
+st.write(
+    "If you ran the VC-relax stage, upload its completed pw.x output here. "
+    "The app will export the final periodic structure as a CIF. Re-upload that "
+    "CIF above and generate the SCF input for the band-gap calculation."
+)
+relax_output = st.file_uploader(
+    "Upload completed VC-relax output (.out or .txt)",
+    type=["out", "txt"],
+    key="relax_output",
+)
+if relax_output is not None and st.button("Export relaxed crystal as CIF"):
+    try:
+        relaxed_cif = export_relaxed_cif(relax_output.getvalue())
+        st.download_button(
+            "Download relaxed polymer crystal (.cif)",
+            data=relaxed_cif,
+            file_name="polymer_solid_relaxed.cif",
+            mime="chemical/x-cif",
+        )
+    except Exception as exc:
+        st.error("Could not extract a final relaxed structure from this Quantum ESPRESSO output.")
+        st.exception(exc)
+
+st.divider()
+st.header("4. Extract the solid-state band gap from Quantum ESPRESSO")
 st.write(
     "After running the SCF calculation, upload the complete pw.x output file "
     "(polymer_solid.scf.out). The app will extract the occupied and unoccupied "
