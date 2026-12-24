@@ -1,35 +1,96 @@
-Automated Cheminformatics & Machine Learning Research Pipeline 🧪💻
-An end-to-end, multi-phase automated workflow designed for molecular property prediction and organic photovoltaic (OPV) material discovery.
-This repository is structured to demonstrate a complete progression from traditional machine learning to advanced AI architectures (Explainable AI and Graph Neural Networks).
-🚀 Repository Structure & Phases
-Phase 1: Core Cheminformatics & Machine Learning
-* cheminformatics_ml_pipeline.py: The core engine. Handles SMILES validation, feature extraction (1D/2D descriptors, Morgan FPs), standard scaling, and dual-model training (Random Forest & XGBoost). Performs virtual screening and outputs metrics (R², RMSE, MAE).
-* generate_structures.py: A dedicated modular script to automatically convert SMILES strings into 2D structural .png images.
-Phase 2: Explainable AI (XAI)
-* phase2_shap_explainability.py: Implements SHAP (SHapley Additive exPlanations) to interpret the XGBoost models. Breaks down the "black box" to explain exactly which molecular features drive the HOMO/LUMO/Bandgap predictions.
-Phase 3: Advanced AI Architectures
-* phase3_streamlit_webapp.py: A fully functional interactive Web Application. Allows users to input SMILES strings, visualize 2D structures, and get real-time property predictions in a user-friendly UI.
-* phase3_gnn_pytorch.py: A Deep Learning template utilizing PyTorch Geometric. Defines a Graph Convolutional Network (GCN) architecture that treats molecules directly as graphs (Nodes = Atoms, Edges = Bonds) for next-generation material discovery.
-🛠️ Installation
-1. Clone this repository:
-git clone https://github.com/zarbi8/Cheminformatics-ML-Pipeline.git
+# Automated Cheminformatics & Machine Learning Research Pipeline 🧪💻
+
+An experimental, multi-phase workflow for cheminformatics, molecular-property modelling, and organic photovoltaic (OPV) material exploration. The repository brings together RDKit-based molecular features, conventional machine learning, explainability examples, a Streamlit interface, and a graph-neural-network architecture template.
+
+> **Important:** This repository contains the workflow and model code, but it does not include a validated experimental/DFT-labelled training dataset. Meaningful HOMO, LUMO, and band-gap models require your own labelled data. The web app currently validates SMILES, draws structures, and displays molecular descriptors; it does not yet provide trained-model property predictions.
+
+## 🚀 Repository structure
+
+### Phase 1 — Cheminformatics and machine learning
+
+- **`cheminformatics_ml_pipeline.py`** — Validates and canonicalizes SMILES, calculates RDKit molecular descriptors and Morgan fingerprints, trains Random Forest and XGBoost regressors for available HOMO/LUMO/band-gap targets, evaluates held-out predictions using R², RMSE, and MAE, and performs model-based virtual screening.
+- **`generate_structures.py`** — Generates 2D molecular structure images from SMILES input.
+
+The core pipeline expects a `training_data.csv` file in the repository directory with these columns:
+
+```csv
+SMILES,HOMO,LUMO,Bandgap
+```
+
+Each target column must contain genuine, consistently defined values. Do not use placeholder or randomly generated labels for scientific model evaluation. The pipeline skips rows with invalid SMILES and handles missing target values separately for each property.
+
+### Phase 2 — Explainable AI (XAI)
+
+- **`phase2_shap_explainability.py.txt`** — SHAP demonstration/script file. It must be renamed to `phase2_shap_explainability.py` before running it with Python. Treat its current output as a demonstration unless it is connected to the trained model and real dataset; it should not be interpreted as scientific evidence about feature importance in a validated OPV model.
+
+### Phase 3 — Interactive application and graph learning
+
+- **`phase3_streamlit_webapp.py`** — Streamlit interface for SMILES input, molecular validation, 2D structure visualization, and basic molecular descriptors (molecular weight, LogP, and TPSA). Trained-model property prediction is not implemented yet.
+- **`phase3_gnn_pytorch.py`** — PyTorch Geometric GCN architecture template. It defines a graph-based model concept (atoms as nodes and bonds as edges); a complete data conversion, training, validation, and evaluation workflow is still required before it can be used for predictions.
+
+## 🛠️ Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Humaira-Imtiaz/Cheminformatics-ML-Pipeline.git
 cd Cheminformatics-ML-Pipeline
-2. Create a virtual environment:
+```
+
+Create and activate a virtual environment:
+
+**Windows**
+```bash
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-3. Install the required dependencies:
+venv\\Scripts\\activate
+```
+
+**Linux / macOS**
+```bash
+python -m venv venv
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
-🖥️ Usage
-1. Run the Core ML Pipeline:
+```
+
+If PyTorch Geometric installation fails, install the PyTorch/PyG packages using the official instructions matching your installed Python, PyTorch, and CUDA versions.
+
+## 🖥️ Usage
+
+Run the core machine-learning pipeline (after adding `training_data.csv`):
+
+```bash
 python cheminformatics_ml_pipeline.py
-2. Run the 2D Structure Generator:
+```
+
+Generate 2D molecular structures:
+
+```bash
 python generate_structures.py
-3. Generate Explainable AI (SHAP) Plots:
-python phase2_shap_explainability.py
-4. Launch the Interactive Web App:
+```
+
+Launch the Streamlit interface:
+
+```bash
 streamlit run phase3_streamlit_webapp.py
-📊 Outputs Expected
-   * Console Metrics: Evaluative scores (R², RMSE) for trained models.
-   * Images & Folders: Automatic creation of a Screened_Molecules_Structures/ folder with 2D drawings.
-   * Visualizations: Actual vs. Predicted plots, error distributions, and SHAP Summary plots saved as .png files.
-Built to accelerate high-throughput screening in materials science and computational chemistry.
+```
+
+The SHAP file currently has a `.py.txt` extension. After renaming it to `phase2_shap_explainability.py`, inspect its inputs and connect it to the actual trained model before treating its plots as model explanations.
+
+## 📊 Outputs
+
+Depending on the input data and which scripts are run, outputs may include:
+
+- Model evaluation metrics (R², RMSE, and MAE) for trained targets.
+- Actual-versus-predicted and residual plots, plus feature-importance visualizations from the core pipeline.
+- 2D molecular structure images.
+- SHAP demonstration plots from the explainability script, subject to the limitations above.
+- An interactive Streamlit view of molecular structures and descriptors.
+
+## 🔬 Scope
+
+The project is intended as a developing research workflow for computational chemistry and materials-science exploration. Results should be validated against suitable experimental or quantum-chemical reference data before being used to draw scientific conclusions or guide material selection.
