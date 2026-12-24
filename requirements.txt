@@ -11,4 +11,4 @@ streamlit>=1.20.0
 torch>=2.0.0
 torch_geometric>=2.3.0
 ase>=3.22
-xtb>=22.1
+xtb==22.1
