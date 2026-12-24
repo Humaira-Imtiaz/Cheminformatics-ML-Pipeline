@@ -65,6 +65,19 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
         " conv_thr = 1.0d-8,",
         " mixing_beta = 0.3,",
         "/",
+    ]
+    if calculation == "vc-relax":
+        lines.extend([
+            "&IONS",
+            " ion_dynamics = 'bfgs',",
+            "/",
+            "&CELL",
+            " cell_dynamics = 'bfgs',",
+            " press = 0.0,",
+            " cell_dofree = 'all',",
+            "/",
+        ])
+    lines.extend([
         "",
         "ATOMIC_SPECIES",
     ]
@@ -78,18 +91,6 @@ def build_qe_scf_input(atoms, pseudopotentials: dict[str, str],
     scaled = atoms.get_scaled_positions(wrap=True)
     for symbol, xyz in zip(atoms.get_chemical_symbols(), scaled):
         lines.append(symbol + " " + " ".join(f"{float(value):.10f}" for value in xyz))
-    if calculation == "vc-relax":
-        lines.extend([
-            "",
-            "&IONS",
-            " ion_dynamics = 'bfgs',",
-            "/",
-            "&CELL",
-            " cell_dynamics = 'bfgs',",
-            " press = 0.0,",
-            " cell_dofree = 'all',",
-            "/",
-        ])
     lines.extend([
         "",
         "K_POINTS automatic",
@@ -117,9 +118,6 @@ def extract_qe_solid_state_gap(output_text: str) -> dict:
     """Extract the global occupied/unoccupied edge gap printed by pw.x."""
     patterns = [
         r"highest\s+occupied,\s*lowest\s+unoccupied\s+level\s*\(ev\)\s*:\s*"
-        r"([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)\s+"
-        r"([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)",
-        r"highest\s+occupied,\s*lowest\s+occupied\s+level\s*\(ev\)\s*:\s*"
         r"([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)\s+"
         r"([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)",
     ]
