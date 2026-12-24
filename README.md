@@ -94,3 +94,14 @@ Depending on the input data and which scripts are run, outputs may include:
 ## 🔬 Scope
 
 The project is intended as a developing research workflow for computational chemistry and materials-science exploration. Results should be validated against suitable experimental or quantum-chemical reference data before being used to draw scientific conclusions or guide material selection.
+
+
+## Quantum-chemical HOMO-LUMO calculation
+
+The Streamlit interface now includes an optional GFN2-xTB workflow. It generates a 3D conformer from the submitted SMILES, performs an MMFF/UFF starting-geometry relaxation, optimises the geometry with GFN2-xTB, and obtains orbital eigenvalues from a GFN2-xTB single-point calculation. The reported molecular orbital gap is calculated as:
+
+`E_gap = E_LUMO - E_HOMO`
+
+This is a semi-empirical quantum-chemical molecular orbital gap for an isolated molecule. It is **not** a DFT result, optical excitation energy, or periodic/solid-state band gap. Results should be treated as method-dependent estimates and validated against higher-level calculations or experimental data before scientific use. The public demo limits calculations to molecules with at most 80 heavy atoms.
+
+The deployment is configured for Python 3.11 because the published xTB 22.1 wheel is built for CPython 3.11 on Linux x86-64. If the hosted app has not rebuilt yet, wait for dependency installation to finish before testing.
