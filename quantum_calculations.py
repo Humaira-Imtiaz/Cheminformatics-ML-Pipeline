@@ -13,13 +13,12 @@ from ase import Atoms
 from ase.optimize import BFGS
 from xtb.ase.calculator import XTB
 from xtb.interface import Calculator, Param
-from xtb.libxtb import VERBOSITY_MUTED
 
 HARTREE_TO_EV = 27.211386245988
 ANGSTROM_TO_BOHR = 1.8897261254578281
 
 
-def calculate_gfn2xtb_gap(smiles: str, charge: int = 0, max_steps: int = 150):
+def calculate_gfn2xtb_gap(smiles: str, max_steps: int = 150):
     """Optimise a 3D conformer with GFN2-xTB and return orbital gap in eV."""
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
@@ -41,7 +40,7 @@ def calculate_gfn2xtb_gap(smiles: str, charge: int = 0, max_steps: int = 150):
     numbers = np.asarray([atom.GetAtomicNum() for atom in mol.GetAtoms()], dtype=int)
 
     atoms = Atoms(numbers=numbers, positions=positions)
-    atoms.calc = XTB(method="GFN2-xTB", charge=int(charge))
+    atoms.calc = XTB(method="GFN2-xTB")
     optimiser = BFGS(atoms, logfile=None)
     converged = optimiser.run(fmax=0.05, steps=int(max_steps))
     if not converged:
@@ -53,9 +52,9 @@ def calculate_gfn2xtb_gap(smiles: str, charge: int = 0, max_steps: int = 150):
     # xtb.interface uses Bohr for Cartesian coordinates.
     optimized_bohr = np.asarray(atoms.get_positions(), dtype=float) * ANGSTROM_TO_BOHR
     calculator = Calculator(
-        Param.GFN2xTB, numbers, optimized_bohr, charge=int(charge)
+        Param.GFN2xTB, numbers, optimized_bohr
     )
-    calculator.set_verbosity(VERBOSITY_MUTED)
+    calculator.set_verbosity("muted")
     result = calculator.singlepoint()
 
     eigenvalues = np.asarray(result.get_orbital_eigenvalues(), dtype=float)
